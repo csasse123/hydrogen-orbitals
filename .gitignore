@@ -1,0 +1,7 @@
+node_modules/
+film_frames/
+test_shot*.png
+test_final.png
+film_smoke.png
+film_render.log
+.DS_Store

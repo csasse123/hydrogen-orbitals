@@ -1,0 +1,1681 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+<title>Hydrogen Orbitals — analytic ψₙₗₘ</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=JetBrains+Mono:wght@400;500&display=swap');
+  :root {
+    --bg: #05060a;
+    --panel: rgba(10, 14, 24, 0.82);
+    --line: rgba(120, 150, 200, 0.18);
+    --ink: #e8eef8;
+    --muted: #8b9bb0;
+    --accent: #7dd3fc;
+    --warm: #fb923c;
+    --cool: #38bdf8;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg);
+    font-family: "DM Sans", system-ui, sans-serif; color: var(--ink); touch-action: none; }
+  #c { display: block; width: 100%; height: 100%; }
+
+  .build {
+    position: fixed; top: 10px; right: 12px; z-index: 20;
+    font: 500 0.68rem "JetBrains Mono", ui-monospace, monospace;
+    color: #5a6a80; letter-spacing: 0.04em;
+    pointer-events: none;
+  }
+
+  .top {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 5;
+    padding: 16px 22px 40px;
+    background: linear-gradient(180deg, rgba(5,6,10,0.92) 0%, rgba(5,6,10,0.4) 65%, transparent 100%);
+    pointer-events: none;
+  }
+  .top h1 {
+    font-size: clamp(1.05rem, 2.2vw, 1.4rem);
+    font-weight: 600; letter-spacing: -0.02em;
+  }
+  .top p {
+    margin-top: 4px; font-size: 0.8rem; color: var(--muted);
+    max-width: 58ch; line-height: 1.45;
+  }
+  .badge {
+    display: inline-block; font-size: 0.62rem; font-weight: 700;
+    letter-spacing: 0.14em; text-transform: uppercase;
+    color: #061018; background: linear-gradient(90deg, #7dd3fc, #a78bfa);
+    border-radius: 999px; padding: 3px 10px; margin-bottom: 8px;
+  }
+
+  .panel {
+    position: fixed; z-index: 8;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+    border-radius: 14px;
+    padding: 12px 14px;
+    font-size: 0.78rem;
+    color: var(--muted);
+    line-height: 1.4;
+    max-height: calc(100vh - 32px);
+    overflow-y: auto;
+  }
+  .panel h2 {
+    font-size: 0.65rem; font-weight: 700; letter-spacing: 0.12em;
+    text-transform: uppercase; color: var(--ink); margin: 10px 0 6px;
+  }
+  .panel h2:first-child { margin-top: 0; }
+  .left { left: 14px; top: 110px; width: min(300px, calc(100vw - 28px)); }
+  .right { right: 14px; top: 110px; width: min(280px, calc(100vw - 28px)); }
+
+  label.row {
+    display: flex; justify-content: space-between; align-items: center;
+    gap: 10px; margin: 6px 0;
+  }
+  label.row span.val {
+    font-family: "JetBrains Mono", monospace; font-size: 0.72rem; color: var(--accent);
+    min-width: 2.6em; text-align: right;
+  }
+  input[type=range] { width: 120px; accent-color: var(--accent); }
+  select, button {
+    font: 500 0.78rem "DM Sans", system-ui, sans-serif;
+    border-radius: 8px; border: 1px solid var(--line);
+    background: #121a28; color: var(--ink);
+    padding: 6px 10px; cursor: pointer;
+  }
+  select { width: 100%; margin: 4px 0 6px; }
+  button { width: 100%; margin-top: 5px; }
+  button:hover { border-color: var(--accent); color: #fff; }
+  button.primary {
+    background: linear-gradient(135deg, #0c2a3a, #1a3a5c);
+    border-color: #2a5a7a; color: var(--accent); font-weight: 600;
+  }
+  button:disabled { opacity: 0.35; cursor: not-allowed; }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 5px; margin: 6px 0; }
+  .chips button {
+    width: auto; margin: 0; padding: 4px 9px; font-size: 0.72rem;
+    border-radius: 999px; opacity: 0.75;
+  }
+  .chips button.on {
+    opacity: 1; border-color: var(--accent); color: var(--accent);
+    box-shadow: 0 0 12px rgba(125, 211, 252, 0.2);
+  }
+  .chips button.invalid {
+    opacity: 0.28; text-decoration: line-through; pointer-events: none;
+  }
+
+  .info {
+    font-family: "JetBrains Mono", ui-monospace, monospace;
+    font-size: 0.68rem; color: #c4b5fd;
+    background: rgba(0,0,0,0.25); border-radius: 8px;
+    padding: 8px 10px; margin-top: 8px; line-height: 1.55;
+  }
+  .caption {
+    margin-top: 8px; font-size: 0.76rem; color: #b8c4d4;
+    line-height: 1.5; font-style: italic;
+  }
+  .phase-key {
+    display: flex; gap: 10px; margin-top: 8px; font-size: 0.7rem;
+  }
+  .phase-key i {
+    display: inline-block; width: 10px; height: 10px; border-radius: 50%;
+    vertical-align: -1px; margin-right: 4px;
+  }
+
+  .colorbar {
+    margin-top: 8px; height: 10px; border-radius: 4px;
+    background: linear-gradient(90deg, #0d0887, #6a00a8, #b12a90, #e16462, #fca636, #f0f921);
+  }
+  .colorbar.phase {
+    background: linear-gradient(90deg, #0ea5e9, #0c4a6e 48%, #1c1917 50%, #7c2d12 52%, #fb923c);
+  }
+  .cb-labels {
+    display: flex; justify-content: space-between;
+    font: 0.62rem "JetBrains Mono", monospace; color: #64748b; margin-top: 2px;
+  }
+
+  .narration {
+    position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%);
+    z-index: 9; max-width: min(520px, 92vw);
+    background: rgba(8,12,20,0.88); border: 1px solid var(--line);
+    border-radius: 12px; padding: 12px 16px;
+    font-size: 0.82rem; color: #c8d4e4; line-height: 1.45;
+    text-align: center; pointer-events: none;
+    opacity: 0; transition: opacity 0.4s;
+  }
+  .narration.show { opacity: 1; }
+
+  .hint {
+    position: fixed; left: 50%; bottom: 8px; transform: translateX(-50%);
+    z-index: 5; font-size: 0.68rem; color: #3d4d60;
+    pointer-events: none;
+  }
+
+  @media (max-width: 820px) {
+    .left, .right {
+      top: auto; bottom: 8px; max-height: 38vh;
+      width: calc(50vw - 14px);
+    }
+    .left { left: 8px; }
+    .right { right: 8px; }
+    .top p { display: none; }
+    .hint { display: none; }
+  }
+
+  /* ===== Film / X.com recording mode (?film=1) ===== */
+  body.film-mode .panel,
+  body.film-mode .hint,
+  body.film-mode .build { display: none !important; }
+  body.film-mode .top {
+    padding: 28px 40px 60px;
+    background: linear-gradient(180deg, rgba(5,6,10,0.88) 0%, transparent 100%);
+  }
+  body.film-mode .top h1 {
+    font-size: 2.1rem;
+    letter-spacing: -0.03em;
+  }
+  body.film-mode .top p {
+    font-size: 1.05rem;
+    max-width: 48ch;
+    color: #a8b8cc;
+  }
+  body.film-mode .badge {
+    font-size: 0.78rem;
+    padding: 5px 14px;
+    margin-bottom: 12px;
+  }
+  body.film-mode .narration {
+    left: 40px; right: 40px; bottom: 36px;
+    transform: none;
+    max-width: none;
+    font-size: 1.25rem;
+    line-height: 1.45;
+    text-align: left;
+    padding: 18px 24px;
+    border-radius: 16px;
+    background: rgba(6, 10, 18, 0.82);
+    border: 1px solid rgba(125, 211, 252, 0.22);
+    opacity: 1;
+  }
+  body.film-mode .film-meta {
+    position: fixed; top: 28px; right: 36px; z-index: 12;
+    font: 500 0.95rem "JetBrains Mono", monospace;
+    color: #7dd3fc;
+    text-align: right;
+    line-height: 1.5;
+    pointer-events: none;
+  }
+  body.film-mode .film-watermark {
+    position: fixed; bottom: 14px; right: 36px; z-index: 12;
+    font: 500 0.72rem "JetBrains Mono", monospace;
+    color: #3d4d60;
+    pointer-events: none;
+  }
+</style>
+</head>
+<body>
+<div class="build" id="build">v0.1.9</div>
+<div class="film-meta" id="filmMeta" style="display:none"></div>
+<div class="film-watermark" id="filmWatermark" style="display:none">ψₙₗₘ · |ψ|² · a₀ = 1</div>
+<canvas id="c"></canvas>
+
+<div class="top">
+  <div class="badge">Hydrogen · atomic units · a₀ = 1</div>
+  <h1 id="title">1s orbital</h1>
+  <p id="subtitle">
+    Analytic hydrogenic wavefunctions ψ<sub>nlm</sub> = R<sub>nl</sub>(r) Y<sub>lm</sub>(θ,φ).
+    Density is true |ψ|² — no fitted blobs.
+  </p>
+</div>
+
+<div class="panel left">
+  <h2>Orbital</h2>
+  <label class="row">n (principal)
+    <input id="n" type="range" min="1" max="6" step="1" value="2" />
+    <span class="val" id="nVal">2</span>
+  </label>
+  <div class="chips" id="orbChips"></div>
+
+  <h2>Render mode</h2>
+  <div class="chips" id="modeChips">
+    <button type="button" data-mode="volume" class="on">Volume</button>
+    <button type="button" data-mode="points">Points</button>
+    <button type="button" data-mode="iso">Isosurface</button>
+  </div>
+
+  <h2>Color</h2>
+  <div class="chips" id="colorChips">
+    <button type="button" data-color="phase" class="on">Phase ±</button>
+    <button type="button" data-color="density">|ψ|² ramp</button>
+  </div>
+  <div class="colorbar phase" id="cbar"></div>
+  <div class="cb-labels" id="cbarLabels"><span>ψ &lt; 0</span><span>node</span><span>ψ &gt; 0</span></div>
+  <div class="phase-key">
+    <span><i style="background:#38bdf8"></i>cool = ψ &lt; 0</span>
+    <span><i style="background:#fb923c"></i>warm = ψ &gt; 0</span>
+  </div>
+  <p style="margin-top:6px;font-size:0.68rem;line-height:1.35">
+    Phase convention: real orbital ψ; warm/cool map sign(ψ); nodal surfaces where ψ = 0
+    (radial: n−ℓ−1 shells; angular: ℓ nodal planes/cones).
+  </p>
+
+  <h2>Display</h2>
+  <label class="row"><input id="nucleus" type="checkbox" checked /> nucleus</label>
+  <label class="row"><input id="axes" type="checkbox" /> axes</label>
+  <label class="row"><input id="autoRotate" type="checkbox" checked /> auto-rotate</label>
+  <button type="button" class="primary" id="btnTour">Preset tour 1s → 4f</button>
+</div>
+
+<div class="panel right">
+  <h2>Appearance</h2>
+  <label class="row">Density <input id="density" type="range" min="0.05" max="4" step="0.01" value="1" /><span class="val" id="densityVal">1.00</span></label>
+  <label class="row">Exposure <input id="exposure" type="range" min="0.2" max="3" step="0.01" value="1.25" /><span class="val" id="exposureVal">1.25</span></label>
+  <label class="row">Clip plane <input id="clip" type="range" min="-1" max="1" step="0.01" value="1" /><span class="val" id="clipVal">off</span></label>
+  <label class="row">Quality <input id="quality" type="range" min="24" max="160" step="4" value="100" /><span class="val" id="qualityVal">100</span></label>
+  <label class="row">Iso thresh <input id="isoThresh" type="range" min="0.001" max="0.25" step="0.001" value="0.04" /><span class="val" id="isoVal">0.04</span></label>
+  <label class="row">Points ×1k <input id="nPoints" type="range" min="20" max="400" step="10" value="120" /><span class="val" id="nPointsVal">120</span></label>
+
+  <div class="info" id="info">…</div>
+  <div class="caption" id="caption">…</div>
+</div>
+
+<div class="narration" id="narration"></div>
+<div class="hint">Drag to orbit · scroll / pinch zoom · right-drag pan · density is |ψ|² a.u.⁻³</div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+  }
+}
+</script>
+<script type="module">
+/**
+ * Hydrogen atom orbital visualizer — analytic ψ_nlm in atomic units (a0 = 1).
+ * Build: v0.1.9
+ *
+ * Physics references (Bethe & Salpeter; Bransden & Joachain):
+ *   ρ = 2r / (n a0)
+ *   R_nl(r) = N_nl exp(-ρ/2) ρ^l L_{n-l-1}^{2l+1}(ρ)
+ *   N_nl = sqrt( (2/n)^3 (n-l-1)! / (2n [(n+l)!]) )
+ *   Associated Laguerre via three-term recurrence (not tables).
+ *   Real spherical harmonics from associated Legendre P_l^m (recurrence).
+ */
+
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
+import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
+import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
+import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
+
+const BUILD = "v0.2.0";
+document.getElementById("build").textContent = BUILD;
+const FILM_MODE = new URLSearchParams(location.search).has("film");
+const $ = (id) => document.getElementById(id);
+
+// =============================================================================
+// PHYSICS (CPU) — auditable, used for MC sampling, isosurface, readouts
+// =============================================================================
+
+/** Integer factorial for n ≤ ~20 (safe for n≤6 hydrogen). */
+function factorial(n) {
+  let r = 1;
+  for (let i = 2; i <= n; i++) r *= i;
+  return r;
+}
+
+/**
+ * Associated Laguerre polynomial L_k^α(x) via recurrence:
+ *   L_0^α = 1
+ *   L_1^α = 1 + α − x
+ *   (j+1) L_{j+1}^α = (2j+1+α−x) L_j^α − (j+α) L_{j−1}^α
+ */
+function laguerre(k, alpha, x) {
+  if (k < 0) return 0;
+  if (k === 0) return 1;
+  let Lkm2 = 1;
+  let Lkm1 = 1 + alpha - x;
+  if (k === 1) return Lkm1;
+  let Lk = Lkm1;
+  for (let j = 1; j < k; j++) {
+    Lk = ((2 * j + 1 + alpha - x) * Lkm1 - (j + alpha) * Lkm2) / (j + 1);
+    Lkm2 = Lkm1;
+    Lkm1 = Lk;
+  }
+  return Lk;
+}
+
+/**
+ * Associated Legendre P_l^m(x), m ≥ 0, |x| ≤ 1.
+ * Condon–Shortley phase (−1)^m included.
+ *   P_m^m(x) = (−1)^m (2m−1)!! (1−x²)^{m/2}
+ *   P_{m+1}^m(x) = x (2m+1) P_m^m
+ *   (l−m) P_l^m = x(2l−1) P_{l−1}^m − (l+m−1) P_{l−2}^m
+ */
+function assocLegendre(l, m, x) {
+  if (m < 0 || m > l) return 0;
+  x = Math.max(-1, Math.min(1, x));
+  // P_m^m
+  let pmm = 1;
+  if (m > 0) {
+    const somx2 = Math.sqrt(Math.max(0, 1 - x * x));
+    let fact = 1;
+    for (let i = 1; i <= m; i++) {
+      pmm *= -fact * somx2;
+      fact += 2;
+    }
+  }
+  if (l === m) return pmm;
+  // P_{m+1}^m
+  let pmmp1 = x * (2 * m + 1) * pmm;
+  if (l === m + 1) return pmmp1;
+  let pll = pmmp1;
+  let pll_1 = pmmp1;
+  let pll_2 = pmm;
+  for (let ll = m + 2; ll <= l; ll++) {
+    pll = (x * (2 * ll - 1) * pll_1 - (ll + m - 1) * pll_2) / (ll - m);
+    pll_2 = pll_1;
+    pll_1 = pll;
+  }
+  return pll;
+}
+
+/**
+ * Real spherical harmonic S_l^{m_real}(θ,φ).
+ * m_real = 0  → Y_l0
+ * m_real > 0  → √2 Re[Y_l^{m}]  ∝ P_l^m(cosθ) cos(m φ)
+ * m_real < 0  → √2 Im[Y_l^{|m|}] ∝ P_l^{|m|}(cosθ) sin(|m| φ)
+ *
+ * Y_l^m uses Condon–Shortley; real forms match chemistry orbitals (px, dxy, …).
+ */
+function realYlm(l, mReal, theta, phi) {
+  const m = Math.abs(mReal);
+  const x = Math.cos(theta);
+  const Plm = assocLegendre(l, m, x);
+  // Normalization of complex Y_lm for |m|
+  const norm = Math.sqrt(
+    ((2 * l + 1) / (4 * Math.PI)) * (factorial(l - m) / factorial(l + m))
+  );
+  // Complex Y has phase (−1)^m for m>0 in Condon–Shortley; absorbed into real combos.
+  if (m === 0) {
+    return norm * Plm;
+  }
+  // Real orthonormal combinations:
+  // S_l^m  = √2 (−1)^m Re(Y_l^m) = √2 norm P cos(mφ)  with phase from P already
+  // S_l^{-m} = √2 (−1)^m Im(Y_l^m) = √2 norm P sin(mφ)
+  const phase = m % 2 === 0 ? 1 : -1; // (−1)^m
+  const pref = Math.SQRT2 * phase * norm * Plm;
+  if (mReal > 0) return pref * Math.cos(m * phi);
+  return pref * Math.sin(m * phi);
+}
+
+/**
+ * Radial R_nl(r), a0 = 1.
+ * R_nl = N exp(−ρ/2) ρ^l L_{n−l−1}^{2l+1}(ρ),  ρ = 2r/n
+ * N = sqrt( (2/n)^3 (n−l−1)! / (2n (n+l)!) )
+ */
+function radialR(n, l, r) {
+  if (n < 1 || l < 0 || l >= n || r < 0) return 0;
+  const rho = (2 * r) / n;
+  const k = n - l - 1;
+  const alpha = 2 * l + 1;
+  const N = Math.sqrt(
+    Math.pow(2 / n, 3) * (factorial(n - l - 1) / (2 * n * factorial(n + l)))
+  );
+  return N * Math.exp(-rho / 2) * Math.pow(rho, l) * laguerre(k, alpha, rho);
+}
+
+/** Full real orbital wavefunction ψ(n,l,mReal, x,y,z). */
+function psiReal(n, l, mReal, x, y, z) {
+  const r = Math.hypot(x, y, z);
+  if (r < 1e-12) {
+    // only s-states nonzero at origin
+    if (l !== 0) return 0;
+    return radialR(n, 0, 0) * realYlm(0, 0, 0, 0);
+  }
+  const theta = Math.acos(Math.max(-1, Math.min(1, z / r)));
+  const phi = Math.atan2(y, x);
+  return radialR(n, l, r) * realYlm(l, mReal, theta, phi);
+}
+
+/** ⟨r⟩ = ½ [3n² − l(l+1)] a0  (exact for hydrogen). */
+function expectR(n, l) {
+  return 0.5 * (3 * n * n - l * (l + 1));
+}
+
+/** Energy in eV: E_n = −13.6 / n² */
+function energyEV(n) {
+  return -13.6 / (n * n);
+}
+
+// ----- Real orbital catalogue (chemistry labels) -----
+// mReal convention as above; l from orbital family.
+const ORBITALS = [
+  { id: "s", label: "s", l: 0, m: 0, caption:
+    "Spherical electron cloud. Probability depends only on distance from the nucleus — no preferred direction. For n>1, hollow shells of zero probability (radial nodes) appear between peaks." },
+  { id: "pz", label: "p<sub>z</sub>", l: 1, m: 0, caption:
+    "Two lobes along z, opposite phase, separated by a nodal plane (xy). Like a dumbbell centered on the nucleus." },
+  { id: "px", label: "p<sub>x</sub>", l: 1, m: 1, caption:
+    "Dumbbell along x. Same shape as p_z, rotated — the three p orbitals are equivalent by symmetry." },
+  { id: "py", label: "p<sub>y</sub>", l: 1, m: -1, caption:
+    "Dumbbell along y. Together with p_x and p_z, the three p orbitals form a complete angular set for ℓ=1." },
+  { id: "dz2", label: "d<sub>z²</sub>", l: 2, m: 0, caption:
+    "Two main lobes along z plus a doughnut (torus) in the xy plane. Angular nodes are conical surfaces about z." },
+  { id: "dxz", label: "d<sub>xz</sub>", l: 2, m: 1, caption:
+    "Four lobes in the xz plane, alternating phase. Nodal planes are xy and yz." },
+  { id: "dyz", label: "d<sub>yz</sub>", l: 2, m: -1, caption:
+    "Four lobes in the yz plane — the partner of d_xz by rotation about z." },
+  { id: "dxy", label: "d<sub>xy</sub>", l: 2, m: -2, caption:
+    "Four lobes between the x and y axes. Nodal planes are xz and yz." },
+  { id: "dx2y2", label: "d<sub>x²−y²</sub>", l: 2, m: 2, caption:
+    "Four lobes along the x and y axes. Same cloverleaf shape as d_xy, rotated 45°." },
+  { id: "fz3", label: "f<sub>z³</sub>", l: 3, m: 0, caption:
+    "Primary lobes along z with additional rings of opposite phase — the highest-symmetry f orbital about z." },
+  { id: "fxz2", label: "f<sub>xz²</sub>", l: 3, m: 1, caption:
+    "Complex multi-lobe pattern in the xz family; three angular nodal surfaces as required for ℓ=3." },
+  { id: "fyz2", label: "f<sub>yz²</sub>", l: 3, m: -1, caption:
+    "Partner of f_xz² by rotation; seven f orbitals complete the ℓ=3 angular set." },
+  { id: "fxyz", label: "f<sub>xyz</sub>", l: 3, m: -2, caption:
+    "Eight lobes toward the cube corners of the coordinate frame — classic f_xyz shape." },
+  { id: "fzxy", label: "f<sub>z(x²−y²)</sub>", l: 3, m: 2, caption:
+    "Lobes related to z(x²−y²); phase alternates around z with two-fold azimuthal structure." },
+  { id: "fxx2", label: "f<sub>x(x²−3y²)</sub>", l: 3, m: 3, caption:
+    "Six-fold clover in the equatorial family (cubic set); maximum |m|=3 real combination." },
+  { id: "fyx2", label: "f<sub>y(3x²−y²)</sub>", l: 3, m: -3, caption:
+    "Azimuthal partner of f_x(x²−3y²); together they span the |m|=3 subspace." },
+];
+
+function orbitalsForN(n) {
+  return ORBITALS.filter((o) => o.l < n);
+}
+
+// Captions get n-prefix dynamically
+function fullCaption(n, orb) {
+  const nodesR = n - orb.l - 1;
+  const nodesA = orb.l;
+  let extra = "";
+  if (orb.l === 0 && n >= 3) {
+    extra = ` This ${n}s has ${nodesR} spherical nodal shell${nodesR === 1 ? "" : "s"} — count the dark gaps between bright layers.`;
+  } else if (nodesR > 0) {
+    extra = ` Also ${nodesR} radial node${nodesR === 1 ? "" : "s"} (spherical shells of zero probability).`;
+  }
+  return orb.caption + extra;
+}
+
+// =============================================================================
+// GLSL wavefunction (must match CPU physics)
+// =============================================================================
+
+const WF_GLSL = /* glsl */`
+// ----- Hydrogen physics in the fragment shader (a0 = 1) -----
+// ρ = 2r/n
+// R_nl = N exp(-ρ/2) ρ^l L_{n-l-1}^{2l+1}(ρ)
+// N = sqrt( (2/n)^3 (n-l-1)! / (2n (n+l)!) )
+// Real Y_lm from associated Legendre + cos/sin(mφ)
+
+float fact_i(int n) {
+  float r = 1.0;
+  for (int i = 2; i <= 20; i++) {
+    if (i > n) break;
+    r *= float(i);
+  }
+  return r;
+}
+
+float laguerre_g(int k, float alpha, float x) {
+  if (k <= 0) return 1.0;
+  float Lkm2 = 1.0;
+  float Lkm1 = 1.0 + alpha - x;
+  if (k == 1) return Lkm1;
+  float Lk = Lkm1;
+  for (int j = 1; j < 12; j++) {
+    if (j >= k) break;
+    Lk = ((2.0 * float(j) + 1.0 + alpha - x) * Lkm1 - (float(j) + alpha) * Lkm2) / float(j + 1);
+    Lkm2 = Lkm1;
+    Lkm1 = Lk;
+  }
+  return Lk;
+}
+
+float assoc_legendre(int l, int m, float x) {
+  // Matches CPU assocLegendre: Condon–Shortley phase included.
+  if (m < 0 || m > l) return 0.0;
+  x = clamp(x, -1.0, 1.0);
+  float pmm = 1.0;
+  if (m > 0) {
+    float somx2 = sqrt(max(0.0, 1.0 - x * x));
+    float fact = 1.0;
+    for (int i = 1; i <= 6; i++) {
+      if (i > m) break;
+      pmm *= -fact * somx2;
+      fact += 2.0;
+    }
+  }
+  if (l == m) return pmm;
+  float pll_2 = pmm;
+  float pll_1 = x * float(2 * m + 1) * pmm;
+  if (l == m + 1) return pll_1;
+  float pll = pll_1;
+  for (int ll = 2; ll <= 6; ll++) {
+    if (ll < m + 2) continue;
+    if (ll > l) break;
+    pll = (x * float(2 * ll - 1) * pll_1 - float(ll + m - 1) * pll_2) / float(ll - m);
+    pll_2 = pll_1;
+    pll_1 = pll;
+  }
+  return pll;
+}
+
+float real_ylm(int l, int mReal, float theta, float phi) {
+  int m = mReal >= 0 ? mReal : -mReal;
+  float x = cos(theta);
+  float Plm = assoc_legendre(l, m, x);
+  float norm = sqrt(((2.0 * float(l) + 1.0) / (4.0 * 3.141592653589793)) *
+    (fact_i(l - m) / fact_i(l + m)));
+  if (m == 0) return norm * Plm;
+  float phase = (m - (m / 2) * 2) == 0 ? 1.0 : -1.0; // (-1)^m
+  float pref = 1.41421356237 * phase * norm * Plm;
+  if (mReal > 0) return pref * cos(float(m) * phi);
+  return pref * sin(float(m) * phi);
+}
+
+float radial_R(int n, int l, float r) {
+  if (r < 0.0 || l >= n) return 0.0;
+  float rho = 2.0 * r / float(n);
+  int k = n - l - 1;
+  float alpha = float(2 * l + 1);
+  float N = sqrt(pow(2.0 / float(n), 3.0) * (fact_i(n - l - 1) / (2.0 * float(n) * fact_i(n + l))));
+  float rho_l = (l == 0) ? 1.0 : pow(max(rho, 0.0), float(l));
+  return N * exp(-0.5 * rho) * rho_l * laguerre_g(k, alpha, rho);
+}
+
+float psi_at(int n, int l, int mReal, vec3 p) {
+  float r = length(p);
+  if (r < 1e-6) {
+    if (l != 0) return 0.0;
+    return radial_R(n, 0, 0.0) * real_ylm(0, 0, 0.0, 0.0);
+  }
+  float theta = acos(clamp(p.z / r, -1.0, 1.0));
+  float phi = atan(p.y, p.x);
+  return radial_R(n, l, r) * real_ylm(l, mReal, theta, phi);
+}
+
+// Float quantum-number entry points (uniforms)
+float psi_at_f(float nf, float lf, float mf, vec3 p) {
+  return psi_at(int(nf + 0.5), int(lf + 0.5), int(mf >= 0.0 ? mf + 0.5 : mf - 0.5), p);
+}
+`;
+
+// =============================================================================
+// Volume ray-march shader
+// =============================================================================
+
+const volumeVertex = /* glsl */`
+uniform vec3 uCamPos;
+varying vec3 vOrigin;
+varying vec3 vDirection;
+void main() {
+  vOrigin = uCamPos;
+  vDirection = position - vOrigin;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+}
+`;
+
+/**
+ * Analytic ray-march — evaluates exact ψ via the same recurrences as CPU
+ * (Laguerre + associated Legendre), inlined in GLSL1 for WebGL compatibility.
+ * Quantum numbers passed as floats; cast with int(x+0.5).
+ */
+const volumeFragment = /* glsl */`
+precision highp float;
+
+uniform float uN, uL, uM;
+uniform float uN2, uL2, uM2;
+uniform float uMorph;
+uniform float uBox;
+uniform float uDensity;
+uniform float uExposure;
+uniform float uClip;
+uniform float uSteps;
+uniform float uColorMode;
+
+varying vec3 vOrigin;
+varying vec3 vDirection;
+
+float fact_i(int n) {
+  float r = 1.0;
+  for (int i = 2; i <= 16; i++) {
+    if (i > n) break;
+    r *= float(i);
+  }
+  return max(r, 1.0);
+}
+
+float laguerre_g(int k, float alpha, float x) {
+  if (k <= 0) return 1.0;
+  float a = 1.0;
+  float b = 1.0 + alpha - x;
+  if (k == 1) return b;
+  for (int j = 1; j < 10; j++) {
+    if (j >= k) break;
+    float c = ((2.0 * float(j) + 1.0 + alpha - x) * b - (float(j) + alpha) * a) / float(j + 1);
+    a = b;
+    b = c;
+  }
+  return b;
+}
+
+float assoc_legendre(int l, int m, float x) {
+  if (m < 0 || m > l) return 0.0;
+  x = clamp(x, -1.0, 1.0);
+  float pmm = 1.0;
+  if (m > 0) {
+    float s = sqrt(max(0.0, 1.0 - x * x));
+    float f = 1.0;
+    for (int i = 1; i <= 6; i++) {
+      if (i > m) break;
+      pmm *= -f * s;
+      f += 2.0;
+    }
+  }
+  if (l == m) return pmm;
+  float p1 = x * float(2 * m + 1) * pmm;
+  if (l == m + 1) return p1;
+  float pll = p1, pl1 = p1, pl2 = pmm;
+  for (int ll = 2; ll <= 6; ll++) {
+    if (ll < m + 2) continue;
+    if (ll > l) break;
+    pll = (x * float(2 * ll - 1) * pl1 - float(ll + m - 1) * pl2) / float(ll - m);
+    pl2 = pl1;
+    pl1 = pll;
+  }
+  return pll;
+}
+
+float real_ylm(int l, int mReal, float theta, float phi) {
+  int m = mReal >= 0 ? mReal : -mReal;
+  float Plm = assoc_legendre(l, m, cos(theta));
+  float norm = sqrt((2.0 * float(l) + 1.0) / (12.5663706144) * fact_i(l - m) / fact_i(l + m));
+  if (m == 0) return norm * Plm;
+  float phase = (m - 2 * (m / 2) == 0) ? 1.0 : -1.0;
+  float pref = 1.41421356237 * phase * norm * Plm;
+  return mReal > 0 ? pref * cos(float(m) * phi) : pref * sin(float(m) * phi);
+}
+
+float radial_R(int n, int l, float r) {
+  if (l >= n || r < 0.0) return 0.0;
+  float rho = 2.0 * r / float(n);
+  float Nrm = sqrt(pow(2.0 / float(n), 3.0) * fact_i(n - l - 1) / (2.0 * float(n) * fact_i(n + l)));
+  float rl = 1.0;
+  for (int i = 0; i < 6; i++) {
+    if (i >= l) break;
+    rl *= rho;
+  }
+  return Nrm * exp(-0.5 * rho) * rl * laguerre_g(n - l - 1, float(2 * l + 1), rho);
+}
+
+float psi_xyz(int n, int l, int mReal, vec3 p) {
+  float r = length(p);
+  if (r < 1e-5) {
+    return (l == 0) ? radial_R(n, 0, 0.0) * real_ylm(0, 0, 0.0, 0.0) : 0.0;
+  }
+  float theta = acos(clamp(p.z / r, -1.0, 1.0));
+  float phi = atan(p.y, p.x);
+  return radial_R(n, l, r) * real_ylm(l, mReal, theta, phi);
+}
+
+vec3 phaseColor(float psi) {
+  vec3 warm = vec3(1.0, 0.4, 0.05);
+  vec3 cool = vec3(0.05, 0.55, 1.0);
+  float s = clamp(psi * 20.0, -1.0, 1.0);
+  vec3 col = mix(cool, warm, 0.5 + 0.5 * s);
+  col *= 0.1 + 0.9 * abs(s);
+  return col;
+}
+
+vec3 inferno(float t) {
+  t = clamp(t, 0.0, 1.0);
+  return mix(mix(vec3(0.05,0.0,0.1), vec3(0.9,0.2,0.3), t), vec3(1.0,0.95,0.3), smoothstep(0.5,1.0,t));
+}
+
+bool hitBox(vec3 ro, vec3 rd, float b, out float t0, out float t1) {
+  vec3 invD = 1.0 / rd;
+  vec3 tmn = (-vec3(b) - ro) * invD;
+  vec3 tmx = ( vec3(b) - ro) * invD;
+  vec3 a = min(tmn, tmx);
+  vec3 c = max(tmn, tmx);
+  t0 = max(max(a.x, a.y), a.z);
+  t1 = min(min(c.x, c.y), c.z);
+  return t1 > max(t0, 0.0);
+}
+
+void main() {
+  vec3 ro = vOrigin;
+  vec3 rd = normalize(vDirection);
+  float t0, t1;
+  if (!hitBox(ro, rd, uBox, t0, t1)) discard;
+  t0 = max(t0, 0.0);
+
+  int n = int(uN + 0.5);
+  int l = int(uL + 0.5);
+  int m = int(uM >= 0.0 ? uM + 0.5 : uM - 0.5);
+  int n2 = int(uN2 + 0.5);
+  int l2 = int(uL2 + 0.5);
+  int m2 = int(uM2 >= 0.0 ? uM2 + 0.5 : uM2 - 0.5);
+
+  float steps = max(uSteps, 16.0);
+  float dt = (t1 - t0) / steps;
+  vec3 pos = ro + rd * (t0 + 0.5 * dt);
+
+  vec3 acc = vec3(0.0);
+  float tr = 1.0;
+  // |ψ|² peaks ~0.01–0.1; densMul makes emission readable
+  float densMul = uDensity * 28.0 * pow(float(n), 2.0);
+
+  for (int i = 0; i < 180; i++) {
+    if (float(i) >= steps) break;
+    if (tr < 0.02) break;
+    if (uClip < 0.999 && pos.x > uClip * uBox) { pos += rd * dt; continue; }
+
+    float psi = psi_xyz(n, l, m, pos);
+    if (uMorph > 0.001) {
+      psi = mix(psi, psi_xyz(n2, l2, m2, pos), uMorph);
+    }
+    float dens = psi * psi;
+    float w = min(dens * densMul * dt, 0.5);
+
+    vec3 col = uColorMode < 0.5 ? phaseColor(psi) : inferno(1.0 - exp(-dens * densMul * 0.2));
+    float depth = (length(pos - ro) - t0) / max(t1 - t0, 1e-4);
+    col *= mix(1.12, 0.62, depth);
+
+    float emit = 1.0 - exp(-w * 2.0);
+    acc += tr * col * emit * uExposure;
+    tr *= exp(-w * 0.4);
+    pos += rd * dt;
+  }
+
+  acc /= (1.0 + 0.5 * acc);
+  float a = clamp(1.0 - tr, 0.0, 1.0);
+  if (a < 0.012) discard;
+  gl_FragColor = vec4(acc, a);
+}
+`;
+
+// =============================================================================
+// Scene setup
+// =============================================================================
+
+const canvas = $("c");
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: "high-performance" });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.setClearColor(0x05060a, 1);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.0;
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(45, innerWidth / innerHeight, 0.05, 500);
+camera.position.set(10, 6, 12);
+
+const controls = new OrbitControls(camera, canvas);
+controls.enableDamping = true;
+controls.dampingFactor = 0.06;
+controls.rotateSpeed = 0.9;
+controls.zoomSpeed = 1.1;
+controls.panSpeed = 0.7;
+controls.minDistance = 0.5;
+controls.maxDistance = 200;
+controls.target.set(0, 0, 0);
+controls.autoRotate = true;
+controls.autoRotateSpeed = 0.9;
+
+let userInteracting = false;
+let interactTimer = 0;
+controls.addEventListener("start", () => {
+  userInteracting = true;
+  controls.autoRotate = false;
+});
+controls.addEventListener("end", () => {
+  interactTimer = 2.0; // resume auto-rotate after pause
+  userInteracting = false;
+});
+
+// Starfield
+{
+  const N = 2500;
+  const pos = new Float32Array(N * 3);
+  for (let i = 0; i < N; i++) {
+    const r = 80 + Math.random() * 120;
+    const th = Math.random() * Math.PI;
+    const ph = Math.random() * Math.PI * 2;
+    pos[i * 3] = r * Math.sin(th) * Math.cos(ph);
+    pos[i * 3 + 1] = r * Math.cos(th);
+    pos[i * 3 + 2] = r * Math.sin(th) * Math.sin(ph);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+  scene.add(new THREE.Points(g, new THREE.PointsMaterial({
+    color: 0x8899bb, size: 0.35, sizeAttenuation: true,
+    transparent: true, opacity: 0.55, depthWrite: false,
+  })));
+}
+
+// Nucleus
+const nucleus = new THREE.Mesh(
+  new THREE.SphereGeometry(0.08, 24, 24),
+  new THREE.MeshBasicMaterial({ color: 0xffe08a })
+);
+scene.add(nucleus);
+const nucleusGlow = new THREE.Mesh(
+  new THREE.SphereGeometry(0.18, 16, 16),
+  new THREE.MeshBasicMaterial({ color: 0xffaa44, transparent: true, opacity: 0.25, depthWrite: false })
+);
+scene.add(nucleusGlow);
+
+// Axes
+const axes = new THREE.Group();
+const axisLen = 1.5;
+function axisLine(from, to, color) {
+  const g = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(...from), new THREE.Vector3(...to)]);
+  return new THREE.Line(g, new THREE.LineBasicMaterial({ color, transparent: true, opacity: 0.55 }));
+}
+axes.add(axisLine([0, 0, 0], [axisLen, 0, 0], 0xf87171));
+axes.add(axisLine([0, 0, 0], [0, axisLen, 0], 0x4ade80));
+axes.add(axisLine([0, 0, 0], [0, 0, axisLen], 0x60a5fa));
+axes.visible = false;
+scene.add(axes);
+
+// Volume cube (unit cube scaled by box size)
+const volumeUniforms = {
+  uN: { value: 2 },
+  uL: { value: 1 },
+  uM: { value: 0 },
+  uN2: { value: 2 },
+  uL2: { value: 1 },
+  uM2: { value: 0 },
+  uMorph: { value: 0 },
+  uBox: { value: 12 },
+  uDensity: { value: 1.15 },
+  uExposure: { value: 1.3 },
+  uClip: { value: 1 },
+  uSteps: { value: 110 },
+  uColorMode: { value: 0 },
+  uCamPos: { value: new THREE.Vector3(10, 6, 12) },
+};
+
+const volumeMat = new THREE.ShaderMaterial({
+  vertexShader: volumeVertex,
+  fragmentShader: volumeFragment,
+  uniforms: volumeUniforms,
+  transparent: true,
+  depthWrite: false,
+  side: THREE.BackSide,
+  blending: THREE.NormalBlending,
+});
+
+const volumeMesh = new THREE.Mesh(new THREE.BoxGeometry(24, 24, 24), volumeMat);
+volumeMesh.frustumCulled = false;
+scene.add(volumeMesh);
+
+function setVolumeBox(box) {
+  if (volumeMesh.geometry) volumeMesh.geometry.dispose();
+  volumeMesh.geometry = new THREE.BoxGeometry(2 * box, 2 * box, 2 * box);
+  volumeUniforms.uBox.value = box;
+}
+
+// Point cloud
+const MAX_PTS = 400000;
+const ptPositions = new Float32Array(MAX_PTS * 3);
+const ptColors = new Float32Array(MAX_PTS * 3);
+const ptGeo = new THREE.BufferGeometry();
+ptGeo.setAttribute("position", new THREE.BufferAttribute(ptPositions, 3));
+ptGeo.setAttribute("color", new THREE.BufferAttribute(ptColors, 3));
+const ptMat = new THREE.PointsMaterial({
+  size: 0.035,
+  vertexColors: true,
+  transparent: true,
+  opacity: 0.85,
+  depthWrite: false,
+  blending: THREE.AdditiveBlending,
+  sizeAttenuation: true,
+});
+const pointsMesh = new THREE.Points(ptGeo, ptMat);
+pointsMesh.visible = false;
+scene.add(pointsMesh);
+
+// Isosurface mesh
+const isoMat = new THREE.MeshStandardMaterial({
+  color: 0x88ccff,
+  metalness: 0.1,
+  roughness: 0.35,
+  transparent: true,
+  opacity: 0.85,
+  side: THREE.DoubleSide,
+  vertexColors: true,
+});
+let isoMesh = new THREE.Mesh(new THREE.BufferGeometry(), isoMat);
+isoMesh.visible = false;
+scene.add(isoMesh);
+scene.add(new THREE.AmbientLight(0x6688aa, 0.55));
+const keyL = new THREE.DirectionalLight(0xffffff, 0.9);
+keyL.position.set(5, 8, 4);
+scene.add(keyL);
+
+// Post: bloom
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene, camera));
+// Gentle bloom — strong bloom washed 2p lobes to white in testing
+const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.22, 0.45, 0.4);
+composer.addPass(bloom);
+composer.addPass(new OutputPass());
+
+// =============================================================================
+// State & UI
+// =============================================================================
+
+let state = {
+  n: 1,
+  orb: ORBITALS[0],
+  mode: "volume", // volume | points | iso
+  colorMode: "phase",
+  morphT: 0,
+  morphFrom: null,
+  morphTo: null,
+  box: 6,
+  isoProb: 0,
+  filmLockCam: false,
+};
+
+function renderBoxHalf(n) {
+  // Scale volume with n² so high-n orbitals aren't clipped.
+  // Practical outer radius ~ few × ⟨r⟩ ~ n².
+  return Math.max(4, 2.8 * n * n);
+}
+
+function setOrbital(n, orb, morph = true) {
+  const prevN = volumeUniforms.uN.value;
+  const prevL = volumeUniforms.uL.value;
+  const prevM = volumeUniforms.uM.value;
+
+  state.n = n;
+  state.orb = orb;
+  state.box = renderBoxHalf(n);
+  setVolumeBox(state.box);
+
+  volumeUniforms.uN.value = n;
+  volumeUniforms.uL.value = orb.l;
+  volumeUniforms.uM.value = orb.m;
+
+  if (morph) {
+    volumeUniforms.uN2.value = prevN;
+    volumeUniforms.uL2.value = prevL;
+    volumeUniforms.uM2.value = prevM;
+    volumeUniforms.uMorph.value = 1;
+  } else {
+    volumeUniforms.uMorph.value = 0;
+  }
+
+  // camera: view from +x with Z up so p_z dumbbell is vertical on screen
+  // Film mode keeps continuous orbit — only reframe distance, don't hard-cut pose.
+  const d = state.box * 2.35;
+  if (!userInteracting && !state.filmLockCam) {
+    camera.up.set(0, 0, 1);
+    camera.position.set(d * 1.25, d * 0.35, d * 0.12);
+    controls.target.set(0, 0, 0);
+    controls.update();
+  } else if (state.filmLockCam) {
+    // keep looking at origin; scale distance to orbital size
+    const dir = camera.position.clone().normalize();
+    if (dir.lengthSq() < 1e-6) dir.set(1, 0.3, 0.1).normalize();
+    camera.position.copy(dir.multiplyScalar(d * 1.35));
+    controls.target.set(0, 0, 0);
+  }
+
+  axes.scale.setScalar(Math.max(1, state.box * 0.18));
+
+  updateInfo();
+  rebuildChips();
+  // Always refresh points so switching modes is instant; volume is primary
+  rebuildPoints();
+  if (state.mode === "iso") rebuildIsosurface();
+}
+
+function updateInfo() {
+  const n = state.n;
+  const l = state.orb.l;
+  const name = `${n}${state.orb.id === "s" ? "s" : state.orb.label.replace(/<[^>]+>/g, "")}`;
+  // cleaner title
+  const plainLabel = state.orb.label.replace(/<sub>/g, "").replace(/<\/sub>/g, "").replace(/²/g, "²");
+  $("title").innerHTML = `${n}${state.orb.label} orbital`;
+  $("n").value = n;
+  $("nVal").textContent = n;
+
+  const E = energyEV(n);
+  const ravg = expectR(n, l);
+  const nRad = n - l - 1;
+  const nAng = l;
+  const deg = n * n;
+
+  $("info").innerHTML =
+    `E<sub>n</sub> = ${E.toFixed(4)} eV<br>` +
+    `⟨r⟩ = ${ravg.toFixed(3)} a<sub>0</sub><br>` +
+    `radial nodes n−ℓ−1 = ${nRad}<br>` +
+    `angular nodes ℓ = ${nAng}<br>` +
+    `level degeneracy n² = ${deg}<br>` +
+    `box ±${state.box.toFixed(1)} a<sub>0</sub>` +
+    (state.mode === "iso" ? `<br>iso encloses ~${(state.isoProb * 100).toFixed(1)}%` : "");
+
+  $("caption").textContent = fullCaption(n, state.orb);
+}
+
+function rebuildChips() {
+  const box = $("orbChips");
+  box.innerHTML = "";
+  const valid = orbitalsForN(state.n);
+  const validIds = new Set(valid.map((o) => o.id));
+  // Show all catalogue entries; grey out those forbidden by ℓ < n
+  for (const o of ORBITALS) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.innerHTML = o.label;
+    if (!validIds.has(o.id)) {
+      b.className = "invalid";
+      b.disabled = true;
+      b.title = `Requires n > ℓ = ${o.l}`;
+    } else {
+      if (o.id === state.orb.id) b.classList.add("on");
+      b.onclick = () => setOrbital(state.n, o, true);
+    }
+    box.appendChild(b);
+  }
+}
+
+$("n").oninput = () => {
+  const n = parseInt($("n").value, 10);
+  $("nVal").textContent = n;
+  const valid = orbitalsForN(n);
+  const same = valid.find((o) => o.id === state.orb.id) || valid[0];
+  setOrbital(n, same, true);
+};
+
+// Mode / color chips
+$("modeChips").onclick = (e) => {
+  const b = e.target.closest("button[data-mode]");
+  if (!b) return;
+  $("modeChips").querySelectorAll("button").forEach((x) => x.classList.remove("on"));
+  b.classList.add("on");
+  state.mode = b.dataset.mode;
+  volumeMesh.visible = state.mode === "volume";
+  pointsMesh.visible = state.mode === "points" || state.mode === "volume";
+  isoMesh.visible = state.mode === "iso";
+  ptMat.opacity = state.mode === "volume" ? 0.5 : 0.9;
+  if (state.mode === "points" || state.mode === "volume") rebuildPoints();
+  if (state.mode === "iso") {
+    pointsMesh.visible = false;
+    rebuildIsosurface();
+  }
+  updateInfo();
+};
+
+$("colorChips").onclick = (e) => {
+  const b = e.target.closest("button[data-color]");
+  if (!b) return;
+  $("colorChips").querySelectorAll("button").forEach((x) => x.classList.remove("on"));
+  b.classList.add("on");
+  state.colorMode = b.dataset.color;
+  volumeUniforms.uColorMode.value = state.colorMode === "phase" ? 0.0 : 1.0;
+  const cbar = $("cbar");
+  const labs = $("cbarLabels");
+  if (state.colorMode === "phase") {
+    cbar.className = "colorbar phase";
+    labs.innerHTML = "<span>ψ &lt; 0</span><span>node</span><span>ψ &gt; 0</span>";
+  } else {
+    cbar.className = "colorbar";
+    labs.innerHTML = "<span>low |ψ|²</span><span></span><span>high |ψ|² a.u.⁻³</span>";
+  }
+  if (state.mode === "points") rebuildPoints();
+  if (state.mode === "iso") rebuildIsosurface();
+};
+
+function bindSlider(id, valId, fmt, apply) {
+  const el = $(id);
+  const upd = () => {
+    const v = parseFloat(el.value);
+    $(valId).textContent = fmt(v);
+    apply(v);
+  };
+  el.oninput = upd;
+  upd();
+}
+
+bindSlider("density", "densityVal", (v) => v.toFixed(2), (v) => { volumeUniforms.uDensity.value = v; });
+bindSlider("exposure", "exposureVal", (v) => v.toFixed(2), (v) => {
+  volumeUniforms.uExposure.value = v;
+  renderer.toneMappingExposure = 0.85 * v;
+});
+bindSlider("clip", "clipVal", (v) => (v >= 0.99 ? "off" : v.toFixed(2)), (v) => {
+  volumeUniforms.uClip.value = v;
+});
+bindSlider("quality", "qualityVal", (v) => String(v | 0), (v) => {
+  volumeUniforms.uSteps.value = v | 0;
+});
+bindSlider("isoThresh", "isoVal", (v) => v.toFixed(3), (v) => {
+  if (state.mode === "iso") rebuildIsosurface();
+});
+bindSlider("nPoints", "nPointsVal", (v) => String(v | 0), (v) => {
+  if (state.mode === "points") rebuildPoints();
+});
+
+$("nucleus").onchange = () => {
+  nucleus.visible = nucleusGlow.visible = $("nucleus").checked;
+};
+$("axes").onchange = () => { axes.visible = $("axes").checked; };
+
+// =============================================================================
+// Monte Carlo points from |ψ|² (rejection sampling)
+// =============================================================================
+
+function rebuildPoints() {
+  const n = state.n;
+  const l = state.orb.l;
+  const m = state.orb.m;
+  const box = state.box;
+  const Nwant = Math.min(MAX_PTS, (parseInt($("nPoints").value, 10) || 120) * 1000);
+
+  // Estimate max density for rejection envelope (importance: denser near ⟨r⟩)
+  let maxD = 0;
+  const rPeak = Math.max(0.5, 0.5 * (3 * n * n - l * (l + 1)));
+  for (let i = 0; i < 6000; i++) {
+    // mix uniform box + shell samples for better max estimate
+    let x, y, z;
+    if (i < 3000) {
+      x = (Math.random() * 2 - 1) * box * 0.95;
+      y = (Math.random() * 2 - 1) * box * 0.95;
+      z = (Math.random() * 2 - 1) * box * 0.95;
+    } else {
+      const rr = rPeak * (0.3 + 1.4 * Math.random());
+      const th = Math.acos(2 * Math.random() - 1);
+      const ph = Math.random() * Math.PI * 2;
+      x = rr * Math.sin(th) * Math.cos(ph);
+      y = rr * Math.sin(th) * Math.sin(ph);
+      z = rr * Math.cos(th);
+    }
+    const p = psiReal(n, l, m, x, y, z);
+    maxD = Math.max(maxD, p * p);
+  }
+  maxD *= 1.25;
+  if (maxD < 1e-20) maxD = 1e-6;
+
+  let accepted = 0;
+  let tries = 0;
+  const maxTries = Math.min(Nwant * 40, 12_000_000);
+  const clip = parseFloat($("clip").value);
+  const warm = new THREE.Color(0xfb923c);
+  const cool = new THREE.Color(0x38bdf8);
+  const c = new THREE.Color();
+
+  while (accepted < Nwant && tries < maxTries) {
+    tries++;
+    // 50% shell-biased proposals → much faster acceptance for high-n
+    let x, y, z;
+    if (Math.random() < 0.55) {
+      const rr = rPeak * Math.pow(Math.random(), 0.55) * 2.2;
+      const th = Math.acos(2 * Math.random() - 1);
+      const ph = Math.random() * Math.PI * 2;
+      x = rr * Math.sin(th) * Math.cos(ph);
+      y = rr * Math.sin(th) * Math.sin(ph);
+      z = rr * Math.cos(th);
+      if (Math.abs(x) > box || Math.abs(y) > box || Math.abs(z) > box) continue;
+    } else {
+      x = (Math.random() * 2 - 1) * box;
+      y = (Math.random() * 2 - 1) * box;
+      z = (Math.random() * 2 - 1) * box;
+    }
+    if (clip < 0.99 && x > clip * box) continue;
+    const psi = psiReal(n, l, m, x, y, z);
+    const dens = psi * psi;
+    if (Math.random() * maxD > dens) continue;
+
+    ptPositions[accepted * 3] = x;
+    ptPositions[accepted * 3 + 1] = y;
+    ptPositions[accepted * 3 + 2] = z;
+
+    if (state.colorMode === "phase") {
+      c.copy(psi >= 0 ? warm : cool);
+      const mag = Math.min(1, dens / (maxD * 0.3));
+      c.multiplyScalar(0.35 + 0.65 * mag);
+    } else {
+      const t = Math.min(1, dens / (maxD * 0.5));
+      c.setHSL(0.12 - 0.12 * t, 0.9, 0.15 + 0.55 * t);
+    }
+    ptColors[accepted * 3] = c.r;
+    ptColors[accepted * 3 + 1] = c.g;
+    ptColors[accepted * 3 + 2] = c.b;
+    accepted++;
+  }
+
+  ptGeo.setDrawRange(0, accepted);
+  ptGeo.attributes.position.needsUpdate = true;
+  ptGeo.attributes.color.needsUpdate = true;
+  ptMat.size = Math.max(0.02, state.box * 0.008);
+}
+
+// =============================================================================
+// Isosurface via marching cubes on |ψ|²
+// =============================================================================
+
+/** Isosurface of |ψ|² via tetrahedral marching on a regular grid (analytic samples). */
+function rebuildIsosurface() {
+  const n = state.n;
+  const l = state.orb.l;
+  const m = state.orb.m;
+  const box = state.box;
+  const thresh = parseFloat($("isoThresh").value);
+  // Use relative threshold: fraction of max |ψ|²
+  const RES = 40;
+  const grid = new Float32Array((RES + 1) ** 3);
+  const psiG = new Float32Array((RES + 1) ** 3);
+  let maxD = 0;
+  const idx = (i, j, k) => (i * (RES + 1) + j) * (RES + 1) + k;
+
+  for (let i = 0; i <= RES; i++) {
+    const x = -box + (2 * box * i) / RES;
+    for (let j = 0; j <= RES; j++) {
+      const y = -box + (2 * box * j) / RES;
+      for (let k = 0; k <= RES; k++) {
+        const z = -box + (2 * box * k) / RES;
+        const p = psiReal(n, l, m, x, y, z);
+        const d = p * p;
+        grid[idx(i, j, k)] = d;
+        psiG[idx(i, j, k)] = p;
+        if (d > maxD) maxD = d;
+      }
+    }
+  }
+  const iso = thresh * maxD;
+  // Enclosed probability estimate (grid integral of dens * 1_{dens>=iso})
+  let massIn = 0, massAll = 0;
+  const cell = (2 * box / RES) ** 3;
+  for (let i = 0; i < RES; i++) {
+    for (let j = 0; j < RES; j++) {
+      for (let k = 0; k < RES; k++) {
+        const d = grid[idx(i, j, k)];
+        massAll += d * cell;
+        if (d >= iso) massIn += d * cell;
+      }
+    }
+  }
+  // renormalize: analytic total = 1; scale factor
+  const scale = massAll > 0 ? 1 / massAll : 1;
+  state.isoProb = Math.min(1, massIn * scale);
+
+  // Marching tetrahedra lite: 5 tets per cube, emit triangles
+  const positions = [];
+  const colors = [];
+  const warm = [0.98, 0.55, 0.18];
+  const cool = [0.15, 0.65, 0.95];
+
+  function vert(i, j, k) {
+    return [
+      -box + (2 * box * i) / RES,
+      -box + (2 * box * j) / RES,
+      -box + (2 * box * k) / RES,
+    ];
+  }
+  function lerpP(p0, p1, v0, v1) {
+    const t = Math.abs(v1 - v0) < 1e-20 ? 0.5 : (iso - v0) / (v1 - v0);
+    return [
+      p0[0] + t * (p1[0] - p0[0]),
+      p0[1] + t * (p1[1] - p0[1]),
+      p0[2] + t * (p1[2] - p0[2]),
+    ];
+  }
+  function emitTri(pa, pb, pc, psiAvg) {
+    positions.push(...pa, ...pb, ...pc);
+    const col = state.colorMode === "phase"
+      ? (psiAvg >= 0 ? warm : cool)
+      : [0.4 + 0.5 * thresh, 0.3, 0.9 - 0.4 * thresh];
+    colors.push(...col, ...col, ...col);
+  }
+  // Process edges of each cell with classic MC triangle emission for 0x00E cases simplified:
+  // Use surface-nets style: for each edge crossing, we'll do full MC with precomputed tri table for cube.
+  // Fallback: tetrahedral decomposition
+  const tets = [
+    [0, 1, 2, 4], [1, 2, 3, 7], [1, 2, 4, 7], [2, 4, 6, 7], [1, 4, 5, 7],
+  ];
+  // Actually 6 tets is more reliable for a cube:
+  const tetCorner = [
+    [0, 1, 3, 7], [0, 1, 5, 7], [0, 4, 5, 7], [0, 3, 2, 7], [0, 4, 6, 7], [0, 2, 6, 7],
+  ];
+
+  for (let i = 0; i < RES; i++) {
+    for (let j = 0; j < RES; j++) {
+      for (let k = 0; k < RES; k++) {
+        const corners = [
+          [i, j, k], [i + 1, j, k], [i + 1, j + 1, k], [i, j + 1, k],
+          [i, j, k + 1], [i + 1, j, k + 1], [i + 1, j + 1, k + 1], [i, j + 1, k + 1],
+        ];
+        const vals = corners.map(([a, b, c]) => grid[idx(a, b, c)]);
+        const psis = corners.map(([a, b, c]) => psiG[idx(a, b, c)]);
+        const pts = corners.map(([a, b, c]) => vert(a, b, c));
+
+        for (const tet of tetCorner) {
+          const tv = tet.map((c) => vals[c]);
+          const tp = tet.map((c) => pts[c]);
+          const ts = tet.map((c) => psis[c]);
+          let inside = 0;
+          for (let t = 0; t < 4; t++) if (tv[t] >= iso) inside |= 1 << t;
+          if (inside === 0 || inside === 15) continue;
+
+          // Edge list of tetrahedron
+          const edges = [[0, 1], [0, 2], [0, 3], [1, 2], [1, 3], [2, 3]];
+          const eP = [];
+          const eS = [];
+          for (const [a, b] of edges) {
+            const va = tv[a] >= iso, vb = tv[b] >= iso;
+            if (va !== vb) {
+              eP.push(lerpP(tp[a], tp[b], tv[a], tv[b]));
+              eS.push(0.5 * (ts[a] + ts[b]));
+            } else {
+              eP.push(null);
+              eS.push(0);
+            }
+          }
+          // Cases: number of inside verts 1..3
+          // Map to triangles via edge midpoints
+          const cases = {
+            // bit mask → edge index triples
+            1: [[0, 1, 2]], // only 0
+            2: [[0, 3, 4]], // only 1
+            4: [[1, 3, 5]], // only 2
+            8: [[2, 4, 5]], // only 3
+            3: [[1, 2, 4], [1, 4, 3]], // 0,1
+            5: [[0, 2, 5], [0, 5, 3]], // 0,2
+            9: [[0, 1, 5], [0, 5, 4]], // 0,3
+            6: [[0, 1, 5], [0, 5, 4]], // 1,2 — wait fix
+            10: [[0, 3, 5], [0, 5, 2]], // 1,3
+            12: [[1, 3, 4], [1, 4, 2]], // 2,3
+            7: [[2, 4, 5]], // 0,1,2 = complement of 3
+            11: [[1, 3, 5]], // complement 2
+            13: [[0, 3, 4]], // complement 1
+            14: [[0, 1, 2]], // complement 0
+          };
+          // Fix case 6: verts 1,2 inside → edges 0,1 between 0-1,0-2 out; edges 3 in; 4,5 to 3
+          cases[6] = [[0, 1, 4], [1, 5, 4]]; // edges 0(0-1),1(0-2),3(1-2),4(1-3),5(2-3) — actually:
+          // Better: generic polygon from edge hits
+          const hits = [];
+          const hitS = [];
+          for (let e = 0; e < 6; e++) {
+            if (eP[e]) { hits.push(eP[e]); hitS.push(eS[e]); }
+          }
+          if (hits.length === 3) {
+            emitTri(hits[0], hits[1], hits[2], hitS[0]);
+          } else if (hits.length === 4) {
+            emitTri(hits[0], hits[1], hits[2], hitS[0]);
+            emitTri(hits[0], hits[2], hits[3], hitS[0]);
+          }
+        }
+      }
+    }
+  }
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+  geo.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
+  geo.computeVertexNormals();
+  isoMesh.geometry.dispose();
+  isoMesh.geometry = geo;
+  isoMat.vertexColors = true;
+  updateInfo();
+}
+
+// =============================================================================
+// Tour
+// =============================================================================
+
+const TOUR = [
+  { n: 1, id: "s", text: "1s — the ground state. A single spherical cloud, densest at the nucleus, with no nodes." },
+  { n: 2, id: "pz", text: "2p_z — two lobes of opposite phase. The flat dark cut is the nodal plane where ψ = 0." },
+  { n: 3, id: "s", text: "3s — still spherical, but now two radial nodes: hollow shells where the electron is never found." },
+  { n: 3, id: "dz2", text: "3d_z² — lobes along z plus an equatorial torus. Angular structure of ℓ = 2." },
+  { n: 4, id: "fxyz", text: "4f_xyz — eight lobes toward cube corners. ℓ = 3 brings three angular nodal surfaces." },
+];
+let tourTimer = null;
+
+$("btnTour").onclick = () => {
+  if (tourTimer) { clearTimeout(tourTimer); tourTimer = null; }
+  let step = 0;
+  const narr = $("narration");
+  const run = () => {
+    if (step >= TOUR.length) {
+      narr.classList.remove("show");
+      return;
+    }
+    const t = TOUR[step];
+    const orb = ORBITALS.find((o) => o.id === t.id);
+    setOrbital(t.n, orb, true);
+    state.mode = "volume";
+    volumeMesh.visible = true;
+    pointsMesh.visible = false;
+    isoMesh.visible = false;
+    $("modeChips").querySelectorAll("button").forEach((b) => {
+      b.classList.toggle("on", b.dataset.mode === "volume");
+    });
+    narr.textContent = t.text;
+    narr.classList.add("show");
+    step++;
+    tourTimer = setTimeout(run, 5200);
+  };
+  run();
+};
+
+// =============================================================================
+// Animation loop
+// =============================================================================
+
+const clock = new THREE.Clock();
+
+function animate() {
+  requestAnimationFrame(animate);
+  const dt = Math.min(clock.getDelta(), 0.05);
+
+  // morph ease-out
+  if (volumeUniforms.uMorph && volumeUniforms.uMorph.value > 0) {
+    volumeUniforms.uMorph.value = Math.max(0, volumeUniforms.uMorph.value - dt * 1.6);
+  }
+
+  // camera position in object/atomic space (identity model matrix)
+  if (volumeUniforms.uCamPos) {
+    volumeUniforms.uCamPos.value.copy(camera.position);
+  }
+
+  if (interactTimer > 0) {
+    interactTimer -= dt;
+    if (interactTimer <= 0 && $("autoRotate").checked && !userInteracting) {
+      controls.autoRotate = true;
+    }
+  }
+  controls.autoRotate = $("autoRotate").checked && !userInteracting && interactTimer <= 0;
+
+  controls.update();
+  composer.render();
+}
+
+// Resize
+addEventListener("resize", () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+  composer.setSize(innerWidth, innerHeight);
+  bloom.resolution.set(innerWidth, innerHeight);
+});
+
+// ---------- Public API for film renderer / automation ----------
+window.__H = {
+  BUILD,
+  ORBITALS,
+  get _camera() { return camera; },
+  get _controls() { return controls; },
+  getState: () => ({ n: state.n, orbId: state.orb.id, box: state.box, mode: state.mode }),
+  setSettings({ density, exposure, clip, quality, nPoints, colorMode }) {
+    if (density != null) {
+      $("density").value = density;
+      $("densityVal").textContent = Number(density).toFixed(2);
+      volumeUniforms.uDensity.value = density;
+    }
+    if (exposure != null) {
+      $("exposure").value = exposure;
+      $("exposureVal").textContent = Number(exposure).toFixed(2);
+      volumeUniforms.uExposure.value = exposure;
+      renderer.toneMappingExposure = 0.85 * exposure + 0.15;
+    }
+    if (clip != null) {
+      $("clip").value = clip;
+      $("clipVal").textContent = clip >= 0.99 ? "off" : Number(clip).toFixed(2);
+      volumeUniforms.uClip.value = clip;
+    }
+    if (quality != null) {
+      $("quality").value = quality;
+      $("qualityVal").textContent = String(quality | 0);
+      volumeUniforms.uSteps.value = quality | 0;
+    }
+    if (nPoints != null) {
+      $("nPoints").value = nPoints;
+      $("nPointsVal").textContent = String(nPoints | 0);
+    }
+    if (colorMode === "phase" || colorMode === "density") {
+      state.colorMode = colorMode;
+      volumeUniforms.uColorMode.value = colorMode === "phase" ? 0 : 1;
+    }
+  },
+  setOrbitalById(n, orbId, morph = true) {
+    const orb = ORBITALS.find((o) => o.id === orbId) || orbitalsForN(n)[0];
+    if (orb.l >= n) {
+      const v = orbitalsForN(n)[0];
+      setOrbital(n, v, morph);
+      return { n, id: v.id };
+    }
+    setOrbital(n, orb, morph);
+    return { n, id: orb.id };
+  },
+  setCaption(titleHtml, subtitleHtml, narrText, metaHtml) {
+    if (titleHtml != null) $("title").innerHTML = titleHtml;
+    if (subtitleHtml != null) $("subtitle").innerHTML = subtitleHtml;
+    const narr = $("narration");
+    if (narrText != null) {
+      narr.innerHTML = narrText;
+      narr.classList.add("show");
+    }
+    const meta = $("filmMeta");
+    if (meta && metaHtml != null) meta.innerHTML = metaHtml;
+  },
+  setFilmMode(on) {
+    document.body.classList.toggle("film-mode", !!on);
+    state.filmLockCam = !!on;
+    $("filmMeta").style.display = on ? "block" : "none";
+    $("filmWatermark").style.display = on ? "block" : "none";
+    if (on) {
+      controls.autoRotate = true;
+      controls.autoRotateSpeed = 1.35;
+      $("autoRotate").checked = true;
+      userInteracting = false;
+      interactTimer = 0;
+      // cinematic framing
+      camera.up.set(0, 0, 1);
+      const d = state.box * 2.4;
+      camera.position.set(d * 1.2, d * 0.45, d * 0.15);
+      controls.target.set(0, 0, 0);
+      // dual render for film
+      volumeMesh.visible = true;
+      pointsMesh.visible = true;
+      isoMesh.visible = false;
+      ptMat.opacity = 0.7;
+      // hide chrome that fights the composition
+      document.querySelectorAll(".panel").forEach((el) => { el.style.display = "none"; });
+      document.querySelector(".hint") && (document.querySelector(".hint").style.display = "none");
+    }
+  },
+  rebuildPoints,
+  ready: false,
+};
+
+// ---------- Init: dramatic default 2p_z ----------
+try {
+  const defaultOrb = ORBITALS.find((o) => o.id === "pz") || ORBITALS[0];
+  state.n = 2;
+  state.orb = defaultOrb;
+  state.mode = "volume";
+  state.filmLockCam = false;
+
+  $("n").value = 2;
+  $("nVal").textContent = "2";
+  $("density").value = 1.15;
+  $("densityVal").textContent = "1.15";
+  $("exposure").value = 1.3;
+  $("exposureVal").textContent = "1.30";
+  $("quality").value = 110;
+  $("qualityVal").textContent = "110";
+  $("nPoints").value = 180;
+  $("nPointsVal").textContent = "180";
+  volumeUniforms.uDensity.value = 1.15;
+  volumeUniforms.uExposure.value = 1.3;
+  volumeUniforms.uSteps.value = 110;
+  renderer.toneMappingExposure = 1.05;
+
+  rebuildChips();
+  setOrbital(2, defaultOrb, false);
+  updateInfo();
+
+  // Dual-layer default: volume ray-march + dense Monte-Carlo points (exact |ψ|²)
+  volumeMesh.visible = true;
+  pointsMesh.visible = true;
+  isoMesh.visible = false;
+  ptMat.opacity = 0.75;
+  ptMat.size = Math.max(0.055, state.box * 0.016);
+
+  $("modeChips").querySelectorAll("button").forEach((b) => {
+    b.classList.toggle("on", b.dataset.mode === "volume");
+  });
+
+  renderer.compile(scene, camera);
+  const prog = renderer.properties.get(volumeMat)?.program;
+  if (prog?.diagnostics) console.warn("Shader diagnostics", prog.diagnostics);
+
+  if (FILM_MODE) {
+    window.__H.setFilmMode(true);
+    window.__H.setSettings({
+      density: 2.4,
+      exposure: 0.56,
+      clip: 0.82,
+      quality: 160,
+      nPoints: 400,
+      colorMode: "phase",
+    });
+  }
+
+  animate();
+  window.__H.ready = true;
+  console.log(BUILD, "ready — default 2pz volume+points", FILM_MODE ? "(film)" : "");
+} catch (err) {
+  console.error(err);
+  const el = $("narration");
+  if (el) {
+    el.textContent = "Init error: " + (err && err.message ? err.message : String(err));
+    el.classList.add("show");
+  }
+  try {
+    volumeMesh.visible = false;
+    pointsMesh.visible = true;
+    rebuildPoints();
+    animate();
+    window.__H.ready = true;
+  } catch (_) { /* */ }
+}
+</script>
+</body>
+</html>
